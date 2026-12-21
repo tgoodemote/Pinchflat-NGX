@@ -219,6 +219,13 @@ defmodule PinchflatWeb.Router do
 
     get "/sources", Sources.SourceController, :index
     post "/sources", Sources.SourceController, :create
+    post "/sources/actions", Api.SourceManagementController, :bulk
+    get "/sources/:id", Api.SourceManagementController, :show
+    patch "/sources/:id", Api.SourceManagementController, :update
+    delete "/sources/:id", Api.SourceManagementController, :delete
+    post "/sources/:id/actions/pause", Api.SourceManagementController, :pause
+    post "/sources/:id/actions/resume", Api.SourceManagementController, :resume
+    post "/sources/:id/actions/stop", Api.SourceManagementController, :stop
 
     # Source action endpoints
     post "/sources/:id/actions/download_pending", Api.SourceActionsController, :download_pending
