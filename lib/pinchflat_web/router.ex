@@ -226,6 +226,7 @@ defmodule PinchflatWeb.Router do
     post "/sources/:id/actions/pause", Api.SourceManagementController, :pause
     post "/sources/:id/actions/resume", Api.SourceManagementController, :resume
     post "/sources/:id/actions/stop", Api.SourceManagementController, :stop
+    post "/sources/:id/actions/start", Api.SourceManagementController, :start
 
     # Source action endpoints
     post "/sources/:id/actions/download_pending", Api.SourceActionsController, :download_pending

@@ -19,9 +19,9 @@ defmodule PinchflatWeb.Api.SourceManagementController do
     media_profile_id index_frequency_minutes fast_index retention_period_days
     download_cutoff_date download_cutoff_days download_subdirectory
   )
-  @actions ~w(pause resume stop delete)
+  @actions ~w(start pause resume stop delete)
 
-  plug :require_active_source when action in [:pause, :resume, :stop]
+  plug :require_active_source when action in [:start, :pause, :resume, :stop]
   tags(["Sources"])
 
   operation(:show,
@@ -158,6 +158,20 @@ defmodule PinchflatWeb.Api.SourceManagementController do
 
   def stop(conn, _params), do: lifecycle(conn, &Sources.stop_selected_sources/1)
 
+  operation(:start,
+    operation_id: "Api.SourceManagementController.start",
+    summary: "Start source monitoring and downloads",
+    description:
+      "Re-enables monitoring and downloads on a stopped source, then enqueues pending downloads. Existing files are preserved.",
+    parameters: [id: [in: :path, description: "Source ID", schema: %Schema{type: :integer}, required: true]],
+    responses: [
+      ok: {"Source started", "application/json", Schemas.Source},
+      not_found: {"Source not found", "application/json", Schemas.NotFoundResponse}
+    ]
+  )
+
+  def start(conn, _params), do: lifecycle(conn, &Sources.start_selected_sources/1)
+
   defp lifecycle(conn, fun) do
     case fun.([to_string(conn.assigns.active_source.id)]) do
       {:ok, [updated]} -> json(conn, Sources.preload_api_assocs(updated))
@@ -170,7 +184,7 @@ defmodule PinchflatWeb.Api.SourceManagementController do
     operation_id: "Api.SourceManagementController.bulk",
     summary: "Apply a lifecycle action to several sources",
     description:
-      "pause, resume, stop or delete 1–500 source IDs atomically. Deletion keeps files unless delete_files=true. Returns accepted changes with per-source outcomes for invalid IDs.",
+      "start, pause, resume, stop or delete 1–500 source IDs atomically. Deletion keeps files unless delete_files=true. Returns accepted changes with per-source outcomes for invalid IDs.",
     request_body:
       {"Bulk action: action plus source_ids (1–500 integers) and optional boolean delete_files", "application/json",
        %Schema{
@@ -196,6 +210,7 @@ defmodule PinchflatWeb.Api.SourceManagementController do
 
       result =
         case action do
+          "start" -> Sources.start_selected_sources(unique_ids)
           "pause" -> Sources.pause_selected_sources(unique_ids)
           "resume" -> Sources.resume_selected_sources(unique_ids)
           "stop" -> Sources.stop_selected_sources(unique_ids)
@@ -235,7 +250,7 @@ defmodule PinchflatWeb.Api.SourceManagementController do
       |> put_status(:unprocessable_entity)
       |> json(%{
         errors: %{
-          action: ["must be pause, resume, stop or delete"],
+          action: ["must be start, pause, resume, stop or delete"],
           source_ids: ["must be a non-empty list of 1–500 integers"]
         }
       })

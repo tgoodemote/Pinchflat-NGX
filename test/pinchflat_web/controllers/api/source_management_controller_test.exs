@@ -74,6 +74,15 @@ defmodule PinchflatWeb.Api.SourceManagementControllerTest do
       assert Sources.get_source!(source.id).download_media
     end
 
+    test "start re-enables monitoring and downloads on a stopped source", %{conn: conn} do
+      source = source_fixture(enabled: false, download_media: false)
+      response = conn |> post("/api/sources/#{source.id}/actions/start") |> json_response(200)
+      assert response["id"] == source.id
+      updated = Sources.get_source!(source.id)
+      assert updated.enabled
+      assert updated.download_media
+    end
+
     test "stop disables monitoring and downloads", %{conn: conn} do
       source = source_fixture(enabled: true, download_media: true)
       conn |> post("/api/sources/#{source.id}/actions/stop") |> json_response(200)
@@ -106,6 +115,22 @@ defmodule PinchflatWeb.Api.SourceManagementControllerTest do
       assert length(response["data"]) == 2
       refute Sources.get_source!(first.id).download_media
       refute Sources.get_source!(second.id).download_media
+    end
+
+    test "starts stopped sources in bulk", %{conn: conn} do
+      first = source_fixture(enabled: false, download_media: false)
+      second = source_fixture(enabled: false, download_media: false)
+
+      response =
+        conn
+        |> post("/api/sources/actions", %{action: "start", source_ids: [first.id, second.id]})
+        |> json_response(200)
+
+      assert response["action"] == "start"
+      reloaded_first = Sources.get_source!(first.id)
+      reloaded_second = Sources.get_source!(second.id)
+      assert reloaded_first.enabled and reloaded_first.download_media
+      assert reloaded_second.enabled and reloaded_second.download_media
     end
 
     test "rejects empty selections and unknown actions", %{conn: conn} do
