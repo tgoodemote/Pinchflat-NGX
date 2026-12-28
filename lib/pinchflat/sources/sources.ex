@@ -132,6 +132,27 @@ defmodule Pinchflat.Sources do
   end
 
   @doc """
+  Starts monitoring and downloads for up to #{@selection_limit} stopped sources.
+
+  Sets both `enabled` and `download_media` to true atomically, then queues
+  pending downloads. Existing files are untouched. Rejects the entire selection
+  if any source is unavailable.
+
+  Returns {:ok, [%Source{}]} | {:error, term()}
+  """
+  def start_selected_sources(ids) do
+    result =
+      Repo.transaction(fn ->
+        update_selected_sources(ids, %{enabled: true, download_media: true}, run_post_commit_tasks: false)
+      end)
+
+    with {:ok, sources} <- result do
+      Enum.each(sources, &DownloadingHelpers.enqueue_pending_download_tasks/1)
+      {:ok, sources}
+    end
+  end
+
+  @doc """
   Marks up to #{@selection_limit} available sources for deletion and starts their deletion jobs.
   Downloaded files are kept unless `delete_files: true` is given, matching the source page's
   Delete Source and Delete Source + Files. Rejects the entire selection if any source is
